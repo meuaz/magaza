@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0f1117"/>
+<title>Son Tarix İzləyici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #181c27;
+  --surface2: #1e2333;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0f2f7;
+  --muted: rgba(240,242,247,0.45);
+  --accent: #3ecf8e;
+  --accent-dim: rgba(62,207,142,0.12);
+  --warn: #f5a623;
+  --warn-dim: rgba(245,166,35,0.12);
+  --danger: #f05252;
+  --danger-dim: rgba(240,82,82,0.12);
+  --blue: #5b9cf6;
+  --blue-dim: rgba(91,156,246,0.12);
+  --mono: 'DM Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --r: 14px;
+  --r-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+
+.header { padding: 52px 20px 16px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.header-row { display: flex; align-items: center; justify-content: space-between; }
+.app-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+.app-title span { color: var(--accent); }
+.header-stats { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.stat-pill { padding: 5px 12px; border-radius: 99px; font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+.stat-pill.danger { background: var(--danger-dim); color: var(--danger); }
+.stat-pill.warn { background: var(--warn-dim); color: var(--warn); }
+.stat-pill.ok { background: var(--accent-dim); color: var(--accent); }
+.stat-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 100px; }
+.screen { display: none; }
+.screen.active { display: block; }
+.section-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+
+.product-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border); margin-bottom: 10px; overflow: hidden; transition: border-color 0.2s; }
+.product-card.has-danger { border-color: rgba(240,82,82,0.3); }
+.product-card.has-warn { border-color: rgba(245,166,35,0.25); }
+.card-header { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+.card-header-left { display: flex; align-items: center; gap: 12px; }
+.card-icon { width: 38px; height: 38px; border-radius: var(--r-sm); background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+.card-icon img { width: 100%; height: 100%; object-fit: cover; }
+.card-name { font-size: 14px; font-weight: 600; }
+.card-barcode { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+.card-badge { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 99px; }
+.card-badge.danger { background: var(--danger-dim); color: var(--danger); }
+.card-badge.warn { background: var(--warn-dim); color: var(--warn); }
+.card-badge.ok { background: var(--accent-dim); color: var(--accent); }
+
+.batches { border-top: 1px solid var(--border); }
+.batch-item { padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.batch-item:last-child { border-bottom: none; }
+.batch-date { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+.batch-item.danger .batch-date { color: var(--danger); }
+.batch-item.warn .batch-date { color: var(--warn); }
+.batch-item.ok .batch-date { color: var(--accent); }
+.batch-right { display: flex; align-items: center; gap: 10px; }
+.batch-qty { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.batch-tag { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 99px; }
+.batch-tag.danger { background: var(--danger-dim); color: var(--danger); }
+.batch-tag.warn { background: var(--warn-dim); color: var(--warn); }
+.batch-tag.ok { background: var(--accent-dim); color: var(--accent); }
+.delete-batch-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 0 0 4px; line-height: 1; transition: color 0.15s; }
+.delete-batch-btn:hover { color: var(--danger); }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; line-height: 1.6; }
+
+/* SCAN */
+.scan-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border); padding: 20px; margin-bottom: 12px; }
+
+.camera-box {
+  width: 100%; height: 220px;
+  background: #000;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  margin-bottom: 16px; position: relative; overflow: hidden; cursor: pointer;
+}
+.camera-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-ui {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  pointer-events: none;
+}
+.cam-ui.active { background: rgba(0,0,0,0.25); }
+.scan-frame {
+  width: 200px; height: 100px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  position: relative;
+  box-shadow: 0 0 0 1000px rgba(0,0,0,0.45);
+}
+.scan-line-inner {
+  position: absolute; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scanMove 1.8s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--accent);
+}
+@keyframes scanMove { 0%,100%{top:5%} 50%{top:85%} }
+.cam-idle { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cam-idle-icon { font-size: 38px; }
+.cam-idle-text { font-size: 13px; color: var(--muted); text-align: center; }
+.cam-stop-btn {
+  position: absolute; bottom: 10px; right: 10px;
+  background: rgba(240,82,82,0.85); border: none; border-radius: 99px;
+  color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px;
+  cursor: pointer; pointer-events: all;
+}
+
+/* Product found banner */
+.found-banner {
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: none;
+  gap: 12px;
+  align-items: center;
+}
+.found-banner.success { background: var(--accent-dim); border: 1px solid rgba(62,207,142,0.25); display: flex; }
+.found-banner.notfound { background: var(--warn-dim); border: 1px solid rgba(245,166,35,0.2); display: flex; }
+.found-img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--surface2); flex-shrink: 0; }
+.found-info p { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+.found-info span { font-family: var(--mono); font-size: 11px; color: rgba(62,207,142,0.6); }
+.found-banner.notfound .found-info p { color: var(--warn); }
+.found-banner.notfound .found-info span { color: rgba(245,166,35,0.7); }
+
+.form-label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 6px; display: block; }
+.form-input { width: 100%; padding: 11px 14px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r-sm); color: var(--text); font-family: var(--sans); font-size: 14px; margin-bottom: 14px; outline: none; transition: border-color 0.2s; }
+.form-input:focus { border-color: var(--accent); }
+.form-input::placeholder { color: var(--muted); }
+
+.batches-label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px; display: block; }
+.batch-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.batch-row input { flex: 1; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r-sm); color: var(--text); font-family: var(--mono); font-size: 13px; outline: none; transition: border-color 0.2s; }
+.batch-row input:focus { border-color: var(--accent); }
+.batch-row input::placeholder { color: var(--muted); font-size: 12px; }
+.remove-row-btn { width: 38px; height: 38px; background: var(--danger-dim); border: 1px solid rgba(240,82,82,0.15); border-radius: var(--r-sm); color: var(--danger); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.add-batch-btn { width: 100%; padding: 10px; background: none; border: 1px dashed var(--border2); border-radius: var(--r-sm); color: var(--muted); font-family: var(--sans); font-size: 13px; cursor: pointer; margin-bottom: 18px; transition: border-color 0.2s, color 0.2s; }
+.add-batch-btn:hover { border-color: var(--accent); color: var(--accent); }
+.save-btn { width: 100%; padding: 14px; background: var(--accent); border: none; border-radius: var(--r-sm); color: #0f1117; font-family: var(--sans); font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.1s; }
+.save-btn:active { transform: scale(0.98); opacity: 0.85; }
+
+/* manual barcode input row */
+.barcode-input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.barcode-input-row .form-input { margin-bottom: 0; }
+.lookup-btn { padding: 11px 14px; background: var(--blue-dim); border: 1px solid rgba(91,156,246,0.2); border-radius: var(--r-sm); color: var(--blue); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+/* NOTIF */
+.notif-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 14px; align-items: flex-start; }
+.notif-dot { width: 38px; height: 38px; border-radius: 99px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.notif-dot.danger { background: var(--danger-dim); }
+.notif-dot.warn { background: var(--warn-dim); }
+.notif-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.notif-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* SETTINGS */
+.settings-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border); overflow: hidden; margin-bottom: 10px; }
+.settings-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.settings-row:last-child { border-bottom: none; }
+.settings-label { font-size: 14px; }
+.settings-value { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.settings-select { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r-sm); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 10px; outline: none; }
+.export-btn { width: 100%; padding: 13px; background: var(--blue-dim); border: 1px solid rgba(91,156,246,0.2); border-radius: var(--r-sm); color: var(--blue); font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+.import-btn { width: 100%; padding: 13px; background: var(--accent-dim); border: 1px solid rgba(62,207,142,0.2); border-radius: var(--r-sm); color: var(--accent); font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+
+/* BOTTOM NAV */
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(24,28,39,0.97); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; padding: 8px 0 20px; z-index: 100; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; padding: 8px 0; color: var(--muted); transition: color 0.2s; position: relative; }
+.nav-item.active { color: var(--accent); }
+.nav-icon { font-size: 22px; line-height: 1; }
+.nav-label { font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+.nav-badge { position: absolute; top: 4px; right: calc(50% - 22px); background: var(--danger); color: #fff; font-size: 9px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 99px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+
+.toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-80px); background: var(--accent); color: #0f1117; font-size: 13px; font-weight: 700; padding: 10px 20px; border-radius: 99px; z-index: 999; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); white-space: nowrap; }
+.toast.warn-toast { background: var(--warn); }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-bg.show { display: flex; }
+.modal { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border2); padding: 24px; width: 100%; max-width: 320px; }
+.modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.modal p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+.modal-btns { display: flex; gap: 10px; }
+.modal-btn { flex: 1; padding: 12px; border-radius: var(--r-sm); border: none; font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; }
+.modal-btn.cancel { background: var(--surface2); color: var(--text); }
+.modal-btn.confirm { background: var(--danger); color: #fff; }
+
+.loading-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(62,207,142,0.3); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div class="app-title">Son Tarix<span>.</span></div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="todayDate"></div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill danger"><div class="dot"></div><span id="statDanger">0 kritik</span></div>
+    <div class="stat-pill warn"><div class="dot"></div><span id="statWarn">0 xəbərdarlıq</span></div>
+    <div class="stat-pill ok"><div class="dot"></div><span id="statTotal">0 məhsul</span></div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- LIST -->
+  <div class="screen active" id="screen-list">
+    <div id="productList"></div>
+    <div class="empty-state" id="emptyState">
+      <div class="icon">📦</div>
+      <p>Hələ heç bir məhsul yoxdur.<br/>Əlavə et düyməsinə bas.</p>
+    </div>
+  </div>
+
+  <!-- SCAN -->
+  <div class="screen" id="screen-scan">
+    <div class="scan-card">
+
+      <!-- Camera -->
+      <div class="camera-box" id="cameraBox" onclick="handleCameraClick()">
+        <video id="videoEl" autoplay playsinline muted></video>
+        <div class="cam-ui" id="camUi">
+          <div class="cam-idle" id="camIdle">
+            <div class="cam-idle-icon">📷</div>
+            <div class="cam-idle-text">Kameraya toxun<br/>barkodu oxutmaq üçün</div>
+          </div>
+          <div class="scan-frame" id="scanFrame" style="display:none">
+            <div class="scan-line-inner"></div>
+          </div>
+        </div>
+        <button class="cam-stop-btn" id="camStopBtn" style="display:none" onclick="event.stopPropagation();stopCamera()">✕ Bağla</button>
+      </div>
+
+      <!-- Found banner -->
+      <div class="found-banner" id="foundBanner">
+        <img class="found-img" id="foundImg" src="" alt=""/>
+        <div class="found-info">
+          <p id="foundName">—</p>
+          <span id="foundBarcode">—</span>
+        </div>
+      </div>
+
+      <!-- Manual barcode -->
+      <label class="form-label">BARKOD (əllə yaz və ya kameradan oxu)</label>
+      <div class="barcode-input-row">
+        <input class="form-input" type="text" id="inputBarcode" placeholder="Məs: 8690526452941" inputmode="numeric"/>
+        <button class="lookup-btn" onclick="lookupBarcode()">🔍 Axtar</button>
+      </div>
+
+      <label class="form-label">MƏHSULUN ADI</label>
+      <input class="form-input" type="text" id="inputName" placeholder="Avtomatik doldurulur və ya əllə yaz"/>
+      <label class="form-label">EMOJİ</label>
+      <input class="form-input" type="text" id="inputEmoji" placeholder="Məs: 🥛 🧀 🥩" style="font-size:20px"/>
+
+      <span class="batches-label">SON İSTİFADƏ TARİXLƏRİ VƏ MİQDAR</span>
+      <div id="batchInputs">
+        <div class="batch-row">
+          <input type="text" placeholder="GG.AA.İİİİ" class="batch-date-in" maxlength="10" inputmode="numeric"/>
+          <input type="text" placeholder="Miqdar (məs: 12 ədəd)" class="batch-qty-in"/>
+          <button class="remove-row-btn" onclick="removeRow(this)">✕</button>
+        </div>
+      </div>
+      <button class="add-batch-btn" onclick="addRow()">+ Partiya əlavə et</button>
+      <button class="save-btn" id="saveBtn" onclick="saveProduct()">Yadda saxla</button>
+    </div>
+  </div>
+
+  <!-- NOTIF -->
+  <div class="screen" id="screen-notif">
+    <div id="notifList"></div>
+    <div class="empty-state" id="notifEmpty">
+      <div class="icon">🔔</div>
+      <p>Hazırda heç bir xəbərdarlıq yoxdur.<br/>Bütün mallar normaldır!</p>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-settings">
+    <div class="section-label">Bildiriş parametrləri</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <span class="settings-label">Xəbərdarlıq günü</span>
+        <select class="settings-select" id="warnDays" onchange="saveSettings()">
+          <option value="1">1 gün əvvəl</option>
+          <option value="3" selected>3 gün əvvəl</option>
+          <option value="5">5 gün əvvəl</option>
+          <option value="7">7 gün əvvəl</option>
+          <option value="14">14 gün əvvəl</option>
+        </select>
+      </div>
+    </div>
+    <div class="section-label">Məlumatlar</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <span class="settings-label">Ümumi məhsul sayı</span>
+        <span class="settings-value" id="settingsTotal">—</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Kritik / xəbərdarlıq</span>
+        <span class="settings-value" id="settingsCrit">—</span>
+      </div>
+    </div>
+    <div class="section-label">Ehtiyat nüsxə</div>
+    <button class="export-btn" onclick="exportData()">📤 Məlumatları ixrac et (JSON)</button>
+    <button class="import-btn" onclick="document.getElementById('importFile').click()">📥 Məlumatları idxal et (JSON)</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)"/>
+  </div>
+
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-list" onclick="showScreen('list')">
+    <span class="nav-icon">📦</span><span class="nav-label">Siyahı</span>
+  </button>
+  <button class="nav-item" id="nav-scan" onclick="showScreen('scan')">
+    <span class="nav-icon">📷</span><span class="nav-label">Əlavə et</span>
+  </button>
+  <button class="nav-item" id="nav-notif" onclick="showScreen('notif')">
+    <span class="nav-icon">🔔</span><span class="nav-label">Bildirişlər</span>
+    <span class="nav-badge" id="notifBadge" style="display:none">0</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="showScreen('settings')">
+    <span class="nav-icon">⚙️</span><span class="nav-label">Parametrlər</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>Silinsin?</h3>
+    <p id="modalText"></p>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal()">Ləğv et</button>
+      <button class="modal-btn confirm" onclick="confirmDelete()">Sil</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let products = JSON.parse(localStorage.getItem('erzaq_v2') || '[]');
+let settings = JSON.parse(localStorage.getItem('erzaq_settings') || '{"warnDays":3}');
+let deleteTarget = null;
+let cameraStream = null;
+let scanInterval = null;
+let isScanning = false;
+
+// ── INIT ──
+function init() {
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('az-AZ',{day:'2-digit',month:'2-digit',year:'numeric'});
+  document.getElementById('warnDays').value = settings.warnDays;
+  renderAll();
+  document.addEventListener('input', e => {
+    if (e.target.classList.contains('batch-date-in')) autoFormatDate(e.target);
+  });
+}
+
+// ── DATE ──
+function parseDate(s) {
+  if (!s) return null;
+  const p = s.split('.');
+  if (p.length !== 3) return null;
+  const d = new Date(+p[2], +p[1]-1, +p[0]);
+  return isNaN(d) ? null : d;
+}
+function daysLeft(s) {
+  const d = parseDate(s); if (!d) return null;
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((d-t)/86400000);
+}
+function statusOf(s) {
+  const dl = daysLeft(s);
+  if (dl===null) return 'ok';
+  if (dl<0) return 'danger';
+  if (dl<=settings.warnDays) return dl<=1?'danger':'warn';
+  return 'ok';
+}
+function tagText(s) {
+  const dl = daysLeft(s);
+  if (dl===null) return '';
+  if (dl<0) return Math.abs(dl)+' gün keçib';
+  if (dl===0) return 'Bu gün!';
+  if (dl===1) return 'Sabah!';
+  return dl+' gün qalıb';
+}
+function autoFormatDate(inp) {
+  let v = inp.value.replace(/\D/g,'');
+  if (v.length>2) v = v.slice(0,2)+'.'+v.slice(2);
+  if (v.length>5) v = v.slice(0,5)+'.'+v.slice(5,9);
+  inp.value = v;
+}
+
+// ── CAMERA ──
+function handleCameraClick() {
+  if (!isScanning) startCamera();
+}
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: {ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} }
+    });
+    cameraStream = stream;
+    isScanning = true;
+    const vid = document.getElementById('videoEl');
+    vid.srcObject = stream;
+    document.getElementById('camIdle').style.display = 'none';
+    document.getElementById('scanFrame').style.display = 'block';
+    document.getElementById('camUi').classList.add('active');
+    document.getElementById('camStopBtn').style.display = 'block';
+
+    await vid.play();
+
+    if ('BarcodeDetector' in window) {
+      const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});
+      scanInterval = setInterval(async () => {
+        if (!cameraStream) { clearInterval(scanInterval); return; }
+        try {
+          const codes = await det.detect(vid);
+          if (codes.length > 0) {
+            const code = codes[0].rawValue;
+            stopCamera();
+            document.getElementById('inputBarcode').value = code;
+            await lookupBarcode();
+          }
+        } catch(e) {}
+      }, 500);
+    } else {
+      showToast('Bu brauzer barkod oxumağı dəstəkləmir. Barkodu əllə daxil edin.', true);
+    }
+  } catch(e) {
+    if (e.name === 'NotAllowedError') {
+      showToast('Kameraya icazə verilmədi. Brauzer ayarlarından icazə verin.', true);
+    } else {
+      showToast('Kamera açıla bilmədi.', true);
+    }
+  }
+}
+
+function stopCamera() {
+  if (scanInterval) { clearInterval(scanInterval); scanInterval = null; }
+  if (cameraStream) { cameraStream.getTracks().forEach(t=>t.stop()); cameraStream = null; }
+  const vid = document.getElementById('videoEl');
+  vid.srcObject = null;
+  isScanning = false;
+  document.getElementById('camIdle').style.display = 'flex';
+  document.getElementById('scanFrame').style.display = 'none';
+  document.getElementById('camUi').classList.remove('active');
+  document.getElementById('camStopBtn').style.display = 'none';
+}
+
+// ── BARCODE LOOKUP ──
+async function lookupBarcode() {
+  const code = document.getElementById('inputBarcode').value.trim();
+  if (!code) { showToast('Barkod daxil edin', true); return; }
+  const btn = document.querySelector('.lookup-btn');
+  btn.innerHTML = '<span class="loading-spinner"></span>';
+  btn.disabled = true;
+  try {
+    const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+    const data = await res.json();
+    const banner = document.getElementById('foundBanner');
+    const fImg = document.getElementById('foundImg');
+    const fName = document.getElementById('foundName');
+    const fBarcode = document.getElementById('foundBarcode');
+    if (data.status === 1 && data.product) {
+      const p = data.product;
+      const name = p.product_name_az || p.product_name || p.product_name_en || '';
+      const brand = p.brands || '';
+      const img = p.image_front_small_url || p.image_url || '';
+      const fullName = [name, brand].filter(Boolean).join(' — ');
+      if (fullName) document.getElementById('inputName').value = fullName;
+      if (img) { fImg.src = img; fImg.style.display = 'block'; } else { fImg.style.display = 'none'; }
+      fName.textContent = fullName || 'Məhsul tapıldı';
+      fBarcode.textContent = 'Barkod: ' + code;
+      banner.className = 'found-banner success';
+      showToast('✓ Məhsul tapıldı!');
+    } else {
+      fImg.style.display = 'none';
+      fName.textContent = 'Məhsul verilənlər bazasında yoxdur';
+      fBarcode.textContent = 'Barkod: ' + code + ' — adı əllə daxil edin';
+      banner.className = 'found-banner notfound';
+      showToast('Məhsul tapılmadı — adı özünüz yazın', true);
+    }
+  } catch(e) {
+    showToast('İnternet bağlantısını yoxlayın', true);
+  } finally {
+    btn.innerHTML = '🔍 Axtar';
+    btn.disabled = false;
+  }
+}
+
+// ── ADD / REMOVE ROW ──
+function addRow() {
+  const c = document.getElementById('batchInputs');
+  const row = document.createElement('div');
+  row.className = 'batch-row';
+  row.innerHTML = `<input type="text" placeholder="GG.AA.İİİİ" class="batch-date-in" maxlength="10" inputmode="numeric"/>
+    <input type="text" placeholder="Miqdar (məs: 12 ədəd)" class="batch-qty-in"/>
+    <button class="remove-row-btn" onclick="removeRow(this)">✕</button>`;
+  c.appendChild(row);
+}
+function removeRow(btn) {
+  const rows = document.querySelectorAll('#batchInputs .batch-row');
+  if (rows.length > 1) btn.closest('.batch-row').remove();
+}
+
+// ── SAVE ──
+function saveProduct() {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name) { showToast('Məhsulun adını yazın', true); return; }
+  const rows = document.querySelectorAll('#batchInputs .batch-row');
+  const batches = [];
+  for (const row of rows) {
+    const date = row.querySelector('.batch-date-in').value.trim();
+    const qty = row.querySelector('.batch-qty-in').value.trim();
+    if (date) batches.push({date, qty});
+  }
+  if (batches.length === 0) { showToast('Ən azı bir tarix yazın', true); return; }
+  products.push({
+    id: Date.now().toString(),
+    name,
+    barcode: document.getElementById('inputBarcode').value.trim(),
+    emoji: document.getElementById('inputEmoji').value.trim() || '📦',
+    img: document.getElementById('foundImg').src || '',
+    batches
+  });
+  persist();
+  renderAll();
+  resetForm();
+  showToast('✓ ' + name + ' əlavə edildi!');
+  showScreen('list');
+}
+
+function resetForm() {
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputBarcode').value = '';
+  document.getElementById('inputEmoji').value = '';
+  document.getElementById('foundBanner').className = 'found-banner';
+  document.getElementById('foundImg').src = '';
+  document.getElementById('batchInputs').innerHTML = `<div class="batch-row">
+    <input type="text" placeholder="GG.AA.İİİİ" class="batch-date-in" maxlength="10" inputmode="numeric"/>
+    <input type="text" placeholder="Miqdar (məs: 12 ədəd)" class="batch-qty-in"/>
+    <button class="remove-row-btn" onclick="removeRow(this)">✕</button>
+  </div>`;
+}
+
+// ── RENDER ──
+function renderAll() { renderList(); renderNotifs(); renderStats(); renderSettingsInfo(); }
+
+function worstStatus(p) {
+  let w = 'ok';
+  for (const b of p.batches) {
+    const s = statusOf(b.date);
+    if (s==='danger') return 'danger';
+    if (s==='warn') w = 'warn';
+  }
+  return w;
+}
+
+function renderList() {
+  const container = document.getElementById('productList');
+  const empty = document.getElementById('emptyState');
+  if (!products.length) { container.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  const sorted = [...products].sort((a,b)=>{const o={danger:0,warn:1,ok:2};return o[worstStatus(a)]-o[worstStatus(b)];});
+  container.innerHTML = sorted.map(p => {
+    const ws = worstStatus(p);
+    const badgeMap = {danger:'Kritik',warn:'Xəbərdarlıq',ok:'Normal'};
+    const iconHtml = p.img
+      ? `<img src="${escHtml(p.img)}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:var(--r-sm)"/>`
+      : `<div class="card-icon">${p.emoji||'📦'}</div>`;
+    const batchesHtml = p.batches.map((b,i)=>{
+      const s = statusOf(b.date);
+      return `<div class="batch-item ${s}">
+        <span class="batch-date">${escHtml(b.date)}</span>
+        <div class="batch-right">
+          <span class="batch-qty">${escHtml(b.qty||'')}</span>
+          <span class="batch-tag ${s}">${tagText(b.date)}</span>
+          <button class="delete-batch-btn" onclick="askDeleteBatch('${p.id}',${i})">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="product-card${ws==='danger'?' has-danger':ws==='warn'?' has-warn':''}">
+      <div class="card-header">
+        <div class="card-header-left">
+          ${iconHtml}
+          <div>
+            <div class="card-name">${escHtml(p.name)}</div>
+            <div class="card-barcode">${p.barcode||'—'}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="card-badge ${ws}">${badgeMap[ws]}</span>
+          <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px" onclick="askDeleteProduct('${p.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="batches">${batchesHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderNotifs() {
+  const container = document.getElementById('notifList');
+  const empty = document.getElementById('notifEmpty');
+  const badge = document.getElementById('notifBadge');
+  const alerts = [];
+  for (const p of products)
+    for (const b of p.batches) {
+      const s = statusOf(b.date);
+      if (s!=='ok') alerts.push({product:p, batch:b, status:s});
+    }
+  alerts.sort((a,b)=>({danger:0,warn:1}[a.status]||0)-({danger:0,warn:1}[b.status]||0));
+  if (!alerts.length) { container.innerHTML=''; empty.style.display='block'; badge.style.display='none'; return; }
+  empty.style.display = 'none';
+  badge.style.display = 'flex';
+  badge.textContent = alerts.length;
+  container.innerHTML = alerts.map(a=>`<div class="notif-card">
+    <div class="notif-dot ${a.status}">${a.status==='danger'?'⚠️':'🕐'}</div>
+    <div>
+      <div class="notif-title">${a.product.emoji||'📦'} ${escHtml(a.product.name)}</div>
+      <div class="notif-sub">${a.batch.qty?escHtml(a.batch.qty)+' — ':''}${escHtml(a.batch.date)} · ${tagText(a.batch.date)}</div>
+    </div>
+  </div>`).join('');
+}
+
+function renderStats() {
+  let d=0, w=0;
+  for (const p of products) for (const b of p.batches) {
+    const s=statusOf(b.date);
+    if (s==='danger') d++; else if (s==='warn') w++;
+  }
+  document.getElementById('statDanger').textContent = d+' kritik';
+  document.getElementById('statWarn').textContent = w+' xəbərdarlıq';
+  document.getElementById('statTotal').textContent = products.length+' məhsul';
+}
+
+function renderSettingsInfo() {
+  document.getElementById('settingsTotal').textContent = products.length+' məhsul';
+  let c=0;
+  for (const p of products) for (const b of p.batches) if (statusOf(b.date)!=='ok') c++;
+  document.getElementById('settingsCrit').textContent = c+' partiya';
+}
+
+// ── SCREEN ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if (name!=='scan') stopCamera();
+}
+
+// ── DELETE ──
+function askDeleteProduct(id) {
+  deleteTarget={type:'product',id};
+  document.getElementById('modalText').textContent='Bu məhsul tamamilə silinəcək. Əminsiniz?';
+  document.getElementById('modalBg').classList.add('show');
+}
+function askDeleteBatch(id,idx) {
+  deleteTarget={type:'batch',id,idx};
+  const p=products.find(x=>x.id===id);
+  document.getElementById('modalText').textContent=(p?'"'+p.name+'" məhsulunun bu partiyas':'Bu partiya')+' silinəcək. Əminsiniz?';
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal() { document.getElementById('modalBg').classList.remove('show'); deleteTarget=null; }
+function confirmDelete() {
+  if (!deleteTarget) return;
+  if (deleteTarget.type==='product') { products=products.filter(p=>p.id!==deleteTarget.id); }
+  else {
+    const p=products.find(x=>x.id===deleteTarget.id);
+    if (p) { p.batches.splice(deleteTarget.idx,1); if (!p.batches.length) products=products.filter(x=>x.id!==deleteTarget.id); }
+  }
+  persist(); renderAll(); closeModal(); showToast('Silindi');
+}
+
+// ── SETTINGS ──
+function saveSettings() {
+  settings.warnDays=parseInt(document.getElementById('warnDays').value);
+  localStorage.setItem('erzaq_settings',JSON.stringify(settings));
+  renderAll(); showToast('Saxlanıldı');
+}
+
+// ── EXPORT / IMPORT ──
+function exportData() {
+  const blob = new Blob([JSON.stringify({products, exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='erzaq-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  showToast('İxrac edildi');
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.products && Array.isArray(data.products)) {
+        products = data.products; persist(); renderAll();
+        showToast('✓ '+products.length+' məhsul idxal edildi');
+      } else showToast('Fayl formatı səhvdir', true);
+    } catch { showToast('Fayl oxuna bilmədi', true); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+// ── UTILS ──
+function persist() { localStorage.setItem('erzaq_v2',JSON.stringify(products)); }
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg, isWarn=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isWarn?' warn-toast':'');
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+init();
+</script>
+</body>
+</html>
